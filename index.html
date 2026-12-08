@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Jimmy is an open-source static hosting service in development. Deploy websites from git-nostr with your own domain and prepaid Cashu credit.">
+<meta name="theme-color" content="#f4f5ee">
+<title>Jimmy — Web hosting from Git</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23202a20'/%3E%3Cpath d='M13 14h12l-7 10 7 10H13l-8-10zM29 14h6l8 10-8 10h-6l8-10z' fill='%23d4fc79'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme:light; --paper:#f4f5ee; --white:#fff; --ink:#202820; --muted:#626b5e;
+  --border:#d6dbcf; --green:#c9f37a; --forest:#27372a; --accent:#3b6539; --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none} a:hover{text-decoration:underline} button,input,textarea,select{font:inherit} button,a,input,textarea,summary{ -webkit-tap-highlight-color:transparent }
+button,a,input,textarea,summary{outline-offset:4px} :focus-visible{outline:2px solid #52782c} button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55} [hidden]{display:none!important}
+.wrap{width:min(1192px,calc(100% - 56px));margin:auto}
+.top{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-size:27px;letter-spacing:-1.6px;font-weight:790;line-height:1}
+.brand-mark{width:31px;height:31px;display:grid;place-items:center;background:var(--forest);border-radius:8px}
+.brand-mark svg{width:24px;height:24px}.dot{color:#78a640;margin-left:-8px}
+.nav{display:flex;gap:27px;align-items:center;font-size:13px;font-weight:620;color:#4c584a}
+.nav a:last-child{color:var(--ink);border:1px solid #b9c1b1;border-radius:6px;padding:8px 13px}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;color:#52664a;display:flex;align-items:center;gap:9px}
+.status-dot{height:7px;width:7px;background:#82b14d;border-radius:50%;box-shadow:0 0 0 3px #dbe8ca;display:inline-block}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:55px;padding:77px 0 63px;align-items:center}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(44px,6.0vw,83px);line-height:1.025;letter-spacing:-.074em;font-weight:730;margin:24px 0 22px}
+h1 span{color:#527a36} .hero .lead{font-size:19px;letter-spacing:-.28px;max-width:540px;color:#515c4d;line-height:1.6}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:30px 0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 17px;border:1px solid var(--forest);background:var(--forest);color:white;border-radius:7px;font-size:13px;font-weight:690;line-height:1.5;transition:background .15s,transform .15s}
+.btn:hover{text-decoration:none;background:#3b4c39;transform:translateY(-1px)}.btn.primary{background:var(--green);color:var(--ink);border-color:#b0dc62}.btn.primary:hover{background:#b8eb64}.btn.secondary{background:transparent;color:var(--ink);border-color:#bcc7b5}.btn.secondary:hover{background:#e8eddf}.btn.small{padding:7px 10px;font-size:12px}.btn.danger{color:#993722;border-color:#d8b9b0;background:#fff3ee}.btn.danger:hover{background:#ffebe3}
+.note{font-size:12px;color:var(--muted)}.arrow{font-size:17px;line-height:1}
+.pipeline{background:#27352a;color:#f3f8ed;border-radius:12px;box-shadow:0 15px 45px #20282018;overflow:hidden}
+.pipeline-head{display:flex;justify-content:space-between;align-items:center;padding:15px 19px;border-bottom:1px solid #465443;font:11px var(--mono);color:#aebfac;letter-spacing:.2px}
+.window-dots{display:flex;gap:5px}.window-dots span{width:7px;height:7px;border-radius:50%;background:#61725f}
+.pipeline-body{padding:23px 23px 27px}.pathline{display:flex;align-items:center;gap:12px;position:relative;padding:11px 12px;background:#37463a;border:1px solid #526351;border-radius:7px}
+.pathline .symbol{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border:1px solid #6b7e68;color:#d6f89a;border-radius:6px;background:#28362b;font:18px var(--mono)}
+.pathline strong{font-size:14px;font-weight:650;display:block}.pathline small{font:11px var(--mono);color:#aec0ab;display:block;margin-top:4px;overflow-wrap:anywhere}
+.pathline .righttag{margin-left:auto;font:10px var(--mono);color:#d0e8cb;background:#465841;border-radius:4px;padding:3px 6px;white-space:nowrap}
+.pipe-connect{height:22px;margin-left:30px;border-left:1px dashed #839a78}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.split .pathline{align-items:flex-start;flex-direction:column;padding:13px;gap:8px;border-color:#79935c;background:#314633}
+.split-label{display:flex;align-items:center;justify-content:space-between;font:10px var(--mono);color:#d1f69a;width:100%}.split .site-name{font:600 13px var(--sans);overflow-wrap:anywhere}.split small{font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.branch{position:relative;height:27px;margin:0 24%;border-top:0}.branch:before{content:"";height:12px;border-left:1px dashed #839a78;position:absolute;left:50%}.branch:after{content:"";position:absolute;left:0;right:0;bottom:0;height:15px;border:1px dashed #839a78;border-bottom:none;border-radius:3px 3px 0 0}
+.caption{font:11px var(--mono);color:#a6bba1;margin-top:18px;line-height:1.6}
+.signal{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:65px}
+.signal>div{padding:18px 21px;border-right:1px solid var(--border);font-size:12px;color:var(--muted)} .signal>div:first-child{padding-left:0}.signal>div:last-child{border-right:0}.signal b{display:block;font-size:14px;letter-spacing:-.3px;color:var(--ink);margin-top:5px}.signal i{font:11px var(--mono);font-style:normal;color:#628049}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:28px}
+h2{font-size:clamp(29px,3.5vw,43px);letter-spacing:-.05em;line-height:1.14;font-weight:720;margin-top:9px} .section-head p{max-width:390px;color:var(--muted);font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:#fafbf6}
+.step{padding:23px 24px;border-right:1px solid var(--border);position:relative}.step:last-child{border:0}.step-num{font:12px var(--mono);font-weight:600;color:#648346;background:#e8f0dc;border:1px solid #dce5d2;border-radius:5px;display:inline-block;padding:3px 8px;margin-bottom:22px}
+.step h3{font-size:18px;font-weight:680;letter-spacing:-.45px;margin-bottom:7px}.step p{font-size:13px;color:#626b5e}.step code,.inline-code{font:12px var(--mono);color:#465c39;overflow-wrap:anywhere}
+.features{margin-top:26px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px 28px}
+.feature{display:flex;gap:11px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--border)}.feature svg{flex:0 0 19px;height:19px;color:#668741;margin-top:4px}.feature b{font-size:13px;display:block}.feature p{color:var(--muted);font-size:12px;line-height:1.55}
+#deploy{padding:75px 0 0;scroll-margin-top:22px}.lab{border:1px solid #cbd2c5;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 7px 32px #20282009}
+.lab-top{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#e7ecdf;padding:12px 19px;border-bottom:1px solid #cbd2c5}.lab-title{font-weight:700;font-size:14px;display:flex;align-items:center;gap:9px}.lab-title span{color:#5c754d;font:11px var(--mono)}.badge{font:11px var(--mono);padding:4px 8px;background:#f7f8f4;border:1px solid #c7d2bd;border-radius:4px;color:#53644b;white-space:nowrap}
+.tabs{display:flex;gap:5px;padding:12px 15px;border-bottom:1px solid #e1e5dc;overflow:auto}.tab{background:transparent;border:1px solid transparent;color:#687165;font-size:12px;font-weight:650;padding:8px 14px;border-radius:5px;white-space:nowrap}.tab[aria-pressed="true"]{color:#263824;background:#e9f2df;border-color:#d5e2cc}.tab:hover{background:#f0f2ed}
+.workspace{display:grid;grid-template-columns:1fr .88fr;min-width:0}.form-side{padding:24px;min-width:0}.preview-side{min-width:0;border-left:1px solid #e0e5db;background:#f7f8f4;padding:24px;display:flex;flex-direction:column;gap:15px}
+.block-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.block-head h3{font-size:16px;font-weight:700;letter-spacing:-.3px}.block-head small{color:var(--muted);font-size:11px}.fieldset{border:0;padding:0;margin:0 0 25px;min-width:0}.fieldset legend{font-weight:690;padding:0;margin:0 0 12px;font-size:13px;letter-spacing:-.15px}.fieldset legend span{color:#75836a;font:10px var(--mono);margin-right:7px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;min-width:0} .field label,.field .label{font-size:12px;font-weight:650;line-height:1.5}.label small,label small{font-size:11px;font-weight:400;color:#81877c;margin-left:4px} .field .hint{font-size:11px;color:#737d70;line-height:1.5}
+input[type=text],input[type=password],textarea{width:100%;min-width:0;outline-offset:1px;color:var(--ink);background:#fff;border:1px solid #cbd3c5;border-radius:5px;padding:10px 11px;line-height:1.45;font-size:13px}input::placeholder,textarea::placeholder{color:#9a9f95;opacity:1}input:focus,textarea:focus{border-color:#749758;outline:1px solid #749758}.mono{font-family:var(--mono);font-size:12px!important}
+textarea{resize:vertical;min-height:84px} .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.checkbox-row{display:flex;align-items:flex-start;gap:9px;font-size:12px;font-weight:650;line-height:1.6;margin:2px 0 14px}.checkbox-row input{width:15px;height:15px;margin:3px 0 0;accent-color:#63844b;flex-shrink:0}.checkbox-row small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin:0}.boxline{border-bottom:1px solid #e1e5dc;margin-bottom:21px;padding-bottom:16px}
+.signerbox{border:1px solid #dce4d5;background:#f6f9f1;border-radius:6px;padding:12px;display:flex;align-items:center;gap:12px;justify-content:space-between}.signerbox .sign-text{min-width:0}.signerbox b{font-size:12px;font-weight:650;display:block}.signerbox small{font-size:11px;color:var(--muted);overflow-wrap:anywhere;display:block}
+.form-bottom{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:19px}.form-bottom .btn{white-space:nowrap}
+.warning{border:1px solid #e2d9c2;background:#fbf8ee;border-radius:6px;padding:10px 12px;font-size:12px;color:#725a31;line-height:1.6;margin:0 0 16px}.warning.danger{border-color:#e9c8bf;background:#fff4ee;color:#983b29}
+.request{border:1px solid #d3dace;background:#fff;border-radius:7px;overflow:hidden}.request-line{display:flex;gap:9px;align-items:baseline;font:11px/1.6 var(--mono);padding:12px;border-bottom:1px solid #e1e6db;overflow-wrap:anywhere}.method{flex:0 0 auto;font-weight:bold;background:#e5f1d8;padding:2px 6px;border-radius:4px;color:#4a6f36}.method.delete{background:#fde8e2;color:#9f422d}.method.get{background:#e8edee;color:#4f6a71}
+.code-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;font:10px var(--mono);color:#6a7564;border-bottom:1px solid #e7ebe2}.code-head button{border:1px solid #dce2d5;background:#f7f9f4;padding:3px 7px;border-radius:4px;font:10px var(--mono);color:#56684c}.code-head button:hover{background:#e9f1e2}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;font:12px/1.65 var(--mono)}.body-code{padding:15px;background:#28362c;color:#e2eddc;min-height:210px;max-height:620px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.headers a{text-decoration:underline;color:#3b6539}.headers strong{font-weight:700;color:#374a32}.headers{padding:10px 13px;color:#626e5d;font:11px/1.7 var(--mono);overflow-wrap:anywhere}.headers b{color:#3a5639;font-weight:600}
+.dns{padding:14px;background:#edf2e7;border:1px solid #dbe3d5;border-radius:7px}.dns .block-head{margin-bottom:7px}.dns h3{font-size:13px}.dns p{font-size:11px;color:var(--muted);margin-bottom:9px;line-height:1.5}.dns pre{font-size:11px;background:#fff;padding:11px;border:1px solid #dce3d5;border-radius:4px;color:#3d503a}.dns .btn{margin-top:9px}.response{background:white;border:1px solid #dce3d5;border-radius:7px;padding:12px;color:#53614d;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:250px;overflow:auto}.response[data-kind=error]{background:#fff4ed;border-color:#e5cec4;color:#923d2a}.response[data-kind=success]{background:#edf5e7;border-color:#cddfc0;color:#42693c}
+.preview-note{font-size:11px;color:var(--muted);margin-top:auto;line-height:1.6}
+.api-area{padding:64px 0 55px;display:grid;grid-template-columns:.76fr 1.24fr;gap:42px;align-items:start}.api-area .intro{font-size:14px;color:var(--muted);margin:15px 0}.endpoints{width:100%;font-size:12px;border-collapse:collapse}.endpoints td{border-bottom:1px solid var(--border);padding:14px 8px;vertical-align:top}.endpoints tr:first-child td{border-top:1px solid var(--border)}.endpoints td:first-child{padding-left:0}.endpoints td:last-child{padding-right:0;color:var(--muted)}.endpoints code{font:11px var(--mono);overflow-wrap:anywhere}.endpoints .method{font:700 10px var(--mono)}
+.refs{display:flex;gap:11px;flex-wrap:wrap;font-size:11px;margin-top:19px}.refs a{color:#476a36;border-bottom:1px solid #9eb18d}
+.faq{border-top:1px solid var(--border);padding:34px 0 45px;display:grid;grid-template-columns:.76fr 1.24fr;gap:42px}.faq h2{font-size:27px}details{border-bottom:1px solid #d9ded2}details summary{list-style:none;cursor:pointer;font-weight:650;font-size:13px;padding:13px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}details summary::-webkit-details-marker{display:none}details summary::after{content:"+";color:#6a835e;font-size:19px;font-weight:400}details[open] summary::after{content:"−"}details p{font-size:13px;color:var(--muted);padding:0 22px 14px 0}
+.support{border-top:1px solid var(--border);padding:34px 0 40px;display:grid;grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);align-items:center;gap:42px}.support h2{font-size:27px;margin-bottom:10px}.support p{font-size:13px;color:var(--muted);max-width:540px}.donation{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.donation code{font:14px var(--mono);user-select:all}
+footer{border-top:1px solid var(--border);padding:26px 0 32px}.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:20px;color:#677264;font-size:12px}.footer-inner .brand{font-size:21px}.footer-inner .brand-mark{width:25px;height:25px}
+@media(max-width:900px){.hero{gap:27px;padding-top:55px}.hero .lead{font-size:17px}.wrap{width:min(100% - 36px,1192px)}.pipeline-body{padding:17px}.signal>div{padding:14px}.workspace{grid-template-columns:1fr 1fr}.form-side,.preview-side{padding:18px}.section-head{align-items:start}.step{padding:19px}.api-area,.faq,.support{gap:24px}}
+@media(max-width:690px){.wrap{width:calc(100% - 32px)}.top{height:63px}.nav{gap:12px;font-size:12px}.nav a:first-child{display:none}.nav a:last-child{padding:6px 9px}.brand{font-size:25px}.hero{grid-template-columns:1fr;gap:29px;padding:44px 0 35px}.hero h1{font-size:clamp(48px,11vw,67px);margin:17px 0 19px}.hero .lead{font-size:16px}.actions{margin:23px 0 12px}.pipeline-body{padding:20px}.signal{grid-template-columns:1fr 1fr;margin-bottom:44px}.signal>div{padding:14px 10px!important}.signal>div:nth-child(2){border-right:0}.signal>div:nth-child(-n+2){border-bottom:1px solid var(--border)}.section-head{display:block;margin-bottom:20px}.section-head p{margin-top:11px}.steps{grid-template-columns:1fr}.step{border-right:0;border-bottom:1px solid var(--border);padding:18px}.step-num{margin-bottom:11px}.features{grid-template-columns:1fr;gap:0;margin-top:10px}#deploy{padding-top:51px}.lab-top{padding:11px 12px}.lab-title{font-size:12px}.lab-title span{display:none}.badge{font-size:10px}.workspace{grid-template-columns:1fr}.preview-side{border-left:0;border-top:1px solid #e1e5dc;padding:16px}.form-side{padding:16px}.tabs{padding:8px;gap:2px}.tab{padding:8px 9px;font-size:11px}.api-area,.faq,.support{grid-template-columns:1fr;gap:15px;padding:42px 0}.endpoints td{padding:12px 4px}.footer-inner{align-items:start;flex-direction:column;gap:11px}}
+@media(max-width:365px){.row2{grid-template-columns:1fr;gap:0}.split{gap:8px}.split .pathline{padding:9px}.tab{padding:7px 6px}.nav{gap:7px}.nav a:last-child{padding:5px 7px}.form-bottom{align-items:stretch;flex-direction:column}.form-bottom .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="#" aria-label="Jimmy home"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#d0fa84" d="M7 6h8L10 16l5 10H7L2 16zM20 6h5l5 10-5 10h-5l5-10z"/></svg></span>jimmy<span class="dot">.</span></a>
+  <nav class="nav" aria-label="Main navigation"><a href="#how">How it works</a><a href="#api">API</a><a href="#deploy">Deploy a site <span aria-hidden="true">→</span></a></nav>
+</header>
+<main>
+<section class="wrap hero">
+  <div>
+    <div class="eyebrow"><span class="status-dot"></span> Static hosting · In development</div>
+    <h1>Push code.<br><span>Publish websites.</span></h1>
+    <p class="lead">Jimmy builds and hosts websites from Git repositories announced on Nostr. Bring your own domain, configure your build, and pay for hosting with Cashu.</p>
+    <div class="actions"><a class="btn primary" href="#deploy">Configure a deployment <span class="arrow" aria-hidden="true">→</span></a><a class="btn secondary" href="#api">Explore the API</a></div>
+    <p class="note">No hosting account. No Git webhooks. No card payment.</p>
+  </div>
+  <div class="pipeline" aria-label="Illustration of one repository deployed to two domains">
+    <div class="pipeline-head"><span>CONTINUOUS DEPLOYMENT</span><span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span></div>
+    <div class="pipeline-body">
+      <div class="pathline"><div class="symbol" aria-hidden="true">⑂</div><div><strong>Git repository</strong><small>nostr://example.com/web</small></div><span class="righttag">source</span></div>
+      <div class="pipe-connect" aria-hidden="true"></div>
+      <div class="pathline"><div class="symbol" aria-hidden="true">↻</div><div><strong>Jimmy</strong><small>Watch ref · fetch commit · build</small></div><span class="righttag">NIP-34</span></div>
+      <div class="branch" aria-hidden="true"></div>
+      <div class="split">
+        <div class="pathline"><div class="split-label"><span>BUILD A</span><span>●</span></div><span class="site-name">app.example.com</span><small>CLIENT_ID=customer-a<br>HTTPS · static</small></div>
+        <div class="pathline"><div class="split-label"><span>BUILD B</span><span>●</span></div><span class="site-name">app.example.org</span><small>CLIENT_ID=customer-b<br>HTTPS · static</small></div>
+      </div>
+      <p class="caption">One codebase. Independent deployments, configuration and prepaid balances. · Example</p>
+    </div>
+  </div>
+</section>
+<div class="wrap signal">
+  <div><i>01 / SOURCE</i><b>git-nostr</b>Repository state events</div>
+  <div><i>02 / AUTH</i><b>DNS + NIP-98</b>Your domain, your key</div>
+  <div><i>03 / PAYMENT</i><b>Cashu</b>Prepaid hosting credit</div>
+  <div><i>04 / DELIVERY</i><b>Static HTTPS</b>Files, not running apps</div>
+</div>
+<section class="wrap" id="how">
+  <div class="section-head"><div><div class="eyebrow">The workflow</div><h2>From repository to website.</h2></div><p>One signed configuration request gets the process started. Nostr announces repository changes; the Git transport carries the source code.</p></div>
+  <div class="steps">
+    <article class="step"><span class="step-num">01</span><h3>Connect your domain</h3><p>Point your hostname to Jimmy and add a DNS TXT record with the Nostr public key authorized to manage it.</p></article>
+    <article class="step"><span class="step-num">02</span><h3>Configure and fund</h3><p>Choose a repository, ref, build commands and output directory. Sign the configuration with your Nostr key and attach a Cashu token for prepaid credit.</p></article>
+    <article class="step"><span class="step-num">03</span><h3>Push and publish</h3><p>Jimmy watches repository state, runs isolated builds and serves the last successful deployment over HTTPS. No webhook configuration required.</p></article>
+  </div>
+  <div class="features">
+    <div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 12 2 2 5-5"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><div><b>Plain HTML or a static site generator</b><p>Skip the build entirely, or configure commands for Astro, Hugo, Vite, SvelteKit static output and more.</p></div></div>
+    <div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#f4f5ee"/><circle cx="16" cy="12" r="2" fill="#f4f5ee"/><circle cx="10" cy="18" r="2" fill="#f4f5ee"/></svg><div><b>Parameterized deployments</b><p>Host multiple sites from one repository with distinct build-time settings, domain names and independent releases.</p></div></div>
+    <div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h16v12H4zM8 8V5a4 4 0 0 1 8 0v3M12 13v3"/></svg><div><b>Isolated builds, automated TLS</b><p>Build in a sandbox. Publish only the output directory. HTTPS certificates and renewal are managed by the service.</p></div></div>
+    <div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3 12l6 8m6-16 6 8-6 8M14 4l-4 16"/></svg><div><b>Built for automation</b><p>A small HTTP API, Nostr-signed requests and Cashu funding work for people, CLIs and autonomous agents alike.</p></div></div>
+  </div>
+</section>
+<section class="wrap" id="deploy">
+  <div class="section-head"><div><div class="eyebrow">Deployment console</div><h2>Make it live.</h2></div><p>Configure a site, then submit it here or inspect the equivalent curl command. Check status and manage credit from the same console.</p></div>
+  <div class="lab">
+    <div class="lab-top"><div class="lab-title"><span>~/</span> Jimmy console</div><span class="badge" id="mode-badge">● Request preview</span></div>
+    <div class="tabs" aria-label="Choose an API operation">
+      <button type="button" class="tab" data-action="put" aria-pressed="true">Deploy / update</button>
+      <button type="button" class="tab" data-action="get" aria-pressed="false">Site status</button>
+      <button type="button" class="tab" data-action="post" aria-pressed="false">Add credit</button>
+      <button type="button" class="tab" data-action="delete" aria-pressed="false">Stop hosting</button>
+    </div>
+    <div class="workspace">
+      <div class="form-side">
+        <form id="site-form" autocomplete="off" novalidate>
+          <div class="block-head"><h3 id="action-title">Site configuration</h3><small id="action-description">Create or replace</small></div>
+          <fieldset class="fieldset boxline">
+            <legend><span>01</span> Domain</legend>
+            <div class="field"><label for="domain">Site hostname</label><input class="mono" id="domain" type="text" placeholder="app.example.com" value="app.example.com" spellcheck="false" autocapitalize="none" required><span class="hint">Use a domain you control. The hostname is the site identifier.</span></div>
+          </fieldset>
+          <fieldset class="fieldset boxline" id="source-fieldset">
+            <legend><span>02</span> Source &amp; build</legend>
+            <div class="field"><label for="repository">Repository</label><input class="mono" id="repository" type="text" value="nostr://example.com/web" spellcheck="false" autocapitalize="none" required></div>
+            <div class="row2">
+              <div class="field"><label for="ref">Git ref</label><input class="mono" id="ref" type="text" value="refs/heads/main" spellcheck="false" required></div>
+              <div class="field"><label for="directory">Output directory</label><input class="mono" id="directory" type="text" value="dist" spellcheck="false" required></div>
+            </div>
+            <label class="checkbox-row"><input type="checkbox" id="build-enabled" checked><span>Run build commands<small>Uncheck for a ready-to-serve repository.</small></span></label>
+            <div id="build-fields">
+              <div class="field"><label for="image">Build image</label><input class="mono" id="image" type="text" value="node:24" spellcheck="false"><span class="hint">Choose an image supported by the service.</span></div>
+              <div class="field"><label for="commands">Build commands</label><textarea class="mono" id="commands" rows="3" spellcheck="false">npm ci
+npm run build</textarea><span class="hint">One command per line, executed in order.</span></div>
+              <div class="field"><label for="environment">Build environment <small>optional</small></label><textarea class="mono" id="environment" rows="3" spellcheck="false">CLIENT_ID=customer-a
+API_URL=https://api.example.com</textarea><span class="hint">KEY=value, one per line. Use public configuration only, never secrets.</span></div>
+            </div>
+            <label class="checkbox-row"><input type="checkbox" id="spa" checked><span>Single-page application routing<small>HTML navigation falls back to index.html; missing assets return 404.</small></span></label>
+          </fieldset>
+          <fieldset class="fieldset boxline" id="payment-fieldset">
+            <legend><span>03</span> Prepaid credit</legend>
+            <label class="checkbox-row" id="attach-payment-row"><input type="checkbox" id="attach-payment" checked><span>Include a Cashu payment<small>Uncheck for updates funded by an existing balance.</small></span></label>
+            <div class="field" id="cashu-field"><label for="cashu">Cashu token </label><input class="mono" id="cashu" type="password" placeholder="cashuB…" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="32768"><span class="hint">Use a test token. Generating a terminal command reveals this bearer token in the preview and clipboard.</span></div>
+            <p class="note">Pricing, accepted mints and limits will be published before launch. Initial provisioning requires funding.</p>
+          </fieldset>
+          <fieldset class="fieldset boxline" id="status-fieldset" hidden>
+            <legend><span>02</span> Status</legend><p class="note">Retrieve deployment, build, serving and balance information.</p>
+          </fieldset>
+          <fieldset class="fieldset boxline" id="delete-fieldset" hidden>
+            <legend><span>02</span> Closure</legend><div class="warning danger">Stopping hosting removes the serving route and starts the service's closure and retention policy.</div><label class="checkbox-row"><input type="checkbox" id="confirm-delete"><span>I want to stop hosting this hostname.</span></label>
+          </fieldset>
+          <fieldset class="fieldset">
+            <legend><span id="signer-step">04</span> Authorization</legend>
+            <div class="signerbox"><div class="sign-text"><b id="signer-label">Nostr signer</b><small id="signer-key">Connect a browser or remote signer.</small></div><button class="btn secondary small" id="connect" type="button">Connect</button><button class="btn secondary small" id="sign-preview" type="button" hidden>Sign request</button></div>
+            <div class="field" style="margin-top:8px"><label for="bunker">Remote signer (optional)</label><input id="bunker" type="password" placeholder="bunker://…" autocomplete="off" spellcheck="false"></div>
+            <p class="note" style="margin-top:8px">Your private key stays with your signer. DNS authorizes your public key for this hostname.</p>
+          </fieldset>
+          <div class="warning" id="preview-warning">Development preview. Requests are not sent and payments are not accepted until the API is explicitly enabled.</div>
+          <div class="form-bottom"><button class="btn primary" type="submit" id="submit">Preview deployment <span class="arrow" aria-hidden="true">→</span></button><button class="btn secondary" type="button" id="example">Load static example</button></div>
+        </form>
+      </div>
+      <aside class="preview-side" aria-label="Terminal command and DNS preview">
+        <div class="block-head" style="margin-bottom:0"><h3>Terminal command</h3><small>Live preview</small></div>
+        <div class="request">
+          <div class="request-line"><span class="method" id="preview-method">PUT</span><span id="preview-url">https://api.jimmy.page/sites/app.example.com</span></div>
+          <div class="code-head"><span>HTTP · CURL</span><button type="button" id="copy-command">Copy command</button></div>
+          <pre class="body-code" id="preview-command" tabindex="0" aria-label="Curl command"></pre>
+          <div class="headers"><strong>Request preview.</strong> Missing credentials are omitted. Payment commands contain spendable Cashu tokens; keep them private.</div>
+        </div>
+        <div class="dns">
+          <div class="block-head"><h3>DNS records</h3><small>Set at your DNS provider</small></div>
+          <p>Point the site to the hosting service and authorize your signer. The IP below is a documentation placeholder until Jimmy publishes its ingress address.</p>
+          <pre id="dns-preview"></pre>
+          <button class="btn secondary small" id="copy-dns" type="button">Copy records</button>
+        </div>
+        <div><div class="block-head"><h3>Response</h3><small id="response-tag">Not sent</small></div><div class="response" id="response" role="status" aria-live="polite">Ready to preview a request. No connection to the hosting service has been made.</div></div>
+        <p class="preview-note">A signed command is valid only briefly. Changes to the request require a new signature.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+<section class="wrap api-area" id="api">
+  <div><div class="eyebrow">For developers &amp; agents</div><h2>Four operations.<br>One site resource.</h2><p class="intro">The console is a client of the planned HTTP API. Use a Nostr-signed request to manage each hostname directly, without a separate account or API key.</p><div class="refs"><a href="https://github.com/nostr-protocol/nips/blob/master/34.md" target="_blank" rel="noopener noreferrer">NIP-34</a><a href="https://github.com/nostr-protocol/nips/blob/master/98.md" target="_blank" rel="noopener noreferrer">NIP-98</a><a href="https://cashubtc.github.io/nuts/24/" target="_blank" rel="noopener noreferrer">NUT-24</a><a href="https://git-nostr.dev/" target="_blank" rel="noopener noreferrer">git-nostr</a></div></div>
+  <div><table class="endpoints" aria-label="Jimmy API endpoints"><tbody>
+    <tr><td><span class="method">PUT</span></td><td><code>/sites/{domain}</code></td><td>Create or replace configuration.</td></tr>
+    <tr><td><span class="method get">GET</span></td><td><code>/sites/{domain}</code></td><td>Read configuration, status and balance.</td></tr>
+    <tr><td><span class="method">POST</span></td><td><code>/sites/{domain}/payments</code></td><td>Add Cashu credit to a site.</td></tr>
+    <tr><td><span class="method delete">DELETE</span></td><td><code>/sites/{domain}</code></td><td>Stop hosting and close the deployment.</td></tr>
+  </tbody></table><p class="note" style="margin-top:12px">Planned base URL: <code class="inline-code">https://api.jimmy.page</code>. All operations use NIP-98 authentication. Payment-bearing requests include a Cashu token in <code class="inline-code">X-Cashu</code>.</p></div>
+</section>
+<section class="wrap faq">
+  <div><div class="eyebrow">Details</div><h2>Common questions</h2></div>
+  <div>
+    <details><summary>Can I deploy an ordinary HTML website?</summary><p>Yes. Choose a Git ref and the directory containing the published files. Disable build commands to publish that directory directly. Single-page apps can opt in to HTML navigation fallback.</p></details>
+    <details><summary>Does Jimmy run my backend?</summary><p>Jimmy's initial scope is static websites. Build processes run temporarily in isolated environments; no persistent customer runtime is provided. On-demand functions may be added later, but are not part of the initial release.</p></details>
+    <details><summary>How are updates and failures handled?</summary><p>Jimmy will subscribe to repository state announcements and build the selected ref when it changes. If a build fails, the last successful release remains served, provided the site is still funded and authorized.</p></details>
+    <details><summary>How does payment work?</summary><p>Cashu is the only planned payment method. A token adds prepaid credit to an individual deployment. Builds, storage and traffic use that credit according to published service policies. The API can report funding requirements before a payment is made.</p></details>
+    <details><summary>Do I need to own the repository?</summary><p>No. The domain owner authorizes the deployment with a Nostr key in DNS. The same key signs management requests. You can deploy a permitted public repository without controlling its maintainer key.</p></details>
+    <details><summary>Can I run my own Jimmy instance?</summary><p>Jimmy is intended to be released as open-source software. You can choose an instance or operate your own, and move a site by changing its DNS and configuring the new host. Each instance serves its own deployments.</p></details>
+  </div>
+</section>
+<section class="wrap support" id="support" aria-labelledby="support-title">
+  <div><div class="eyebrow">Support Jimmy</div><h2 id="support-title">Help fund development.</h2><p>Support the development of Jimmy and its open-source hosting infrastructure with a Bitcoin donation.</p></div>
+  <div class="donation"><code>₿donate@jimmy.page</code></div>
+</section>
+</main>
+<footer class="wrap"><div class="footer-inner"><a class="brand" href="#"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#d0fa84" d="M7 6h8L10 16l5 10H7L2 16zM20 6h5l5 10-5 10h-5l5-10z"/></svg></span>jimmy<span class="dot">.</span></a><span>Web hosting from Git. Built on open protocols.</span><span>jimmy.page · In development</span></div></footer>
+<script>
+/*
+ * Jimmy's proposed API client. Self-contained: no dependencies, analytics,
+ * private-key input or persistent token storage.
+ *
+ * Enable only once the backend has implemented and tested this exact contract.
+ * The fixed origin protects payment tokens from arbitrary endpoint entry.
+ * For a development deployment, set your trusted HTTPS API origin and enable
+ * only with a test settlement backend. API CORS must permit this UI's origin,
+ * methods PUT/GET/POST/DELETE and Authorization, Content-Type, X-Cashu;
+ * expose X-Cashu for 402 responses. Never allow credentials on redirects.
+ */
+const SETTINGS = Object.freeze({
+  apiOrigin: "https://api.jimmy.page",
+  enableRequests: false,
+  ingressIPv4: "203.0.113.10"
+});
+const $ = id => document.getElementById(id);
+const state = {action:"put", pubkey:"", pending:false, command:"", signer:null, authorization:null, signatureTimer:null};
+const actions = {
+  put: {method:"PUT", title:"Site configuration", desc:"Create or replace", preview:"Preview deployment", submit:"Sign & deploy"},
+  get: {method:"GET", title:"Deployment status", desc:"Read only", preview:"Preview status request", submit:"Sign & check status"},
+  post: {method:"POST", title:"Add hosting credit", desc:"Make a payment", preview:"Preview top-up", submit:"Sign & add credit"},
+  delete: {method:"DELETE", title:"Stop hosting", desc:"Close deployment", preview:"Preview closure", submit:"Sign & stop hosting"}
+};
+const val = id => $(id).value.trim();
+const hasPayment = () => state.action==="post" || (state.action==="put" && $("attach-payment").checked);
+function setResponse(message, kind="neutral", tag="Preview") {
+  $("response").textContent=message; $("response").dataset.kind=kind; $("response-tag").textContent=tag;
+}
+function hostname(strict=false) {
+  const raw=val("domain").toLowerCase().replace(/\.$/,"");
+  const valid=raw.length<=253 && raw.includes(".") && raw.split(".").every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x)) && !/^\d+(\.\d+){3}$/.test(raw);
+  if (strict && !valid) throw new Error("Enter a valid domain hostname, without https://, a port or a path. Use ASCII/Punycode for internationalized names.");
+  return valid ? raw : raw;
+}
+function parseEnvironment(strict=false) {
+  const env=Object.create(null);
+  for (const [i,line] of $("environment").value.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    const eq=line.indexOf("="), key=line.slice(0,eq).trim();
+    if(eq<1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || Object.prototype.hasOwnProperty.call(env,key)) {
+      if(strict) throw new Error("Environment line "+(i+1)+": enter a unique KEY=value assignment.");
+      continue;
+    }
+    env[key]=line.slice(eq+1);
+  }
+  return env;
+}
+function configuration(strict=false) {
+  const repository=val("repository"), ref=val("ref"), directory=val("directory");
+  if(strict) {
+    if(!/^nostr:\/\/[^\s]+$/i.test(repository)) throw new Error("Enter a git-nostr repository URL beginning with nostr://.");
+    if(!ref.startsWith("refs/") || /\s/.test(ref)) throw new Error("Enter a full Git ref, such as refs/heads/main.");
+    if(!directory || /^(?:[\\/]|[A-Za-z]:)/.test(directory) || directory.split(/[\\/]/).includes("..")) throw new Error("The output directory must be relative to the build workspace.");
+  }
+  const config={repository,ref};
+  if($("build-enabled").checked) {
+    const image=val("image"),commands=$("commands").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if(strict && (!image || /\s/.test(image) || !commands.length)) throw new Error("Enter a build image and at least one build command.");
+    config.build={image,environment:parseEnvironment(strict),commands};
+  }
+  config.directory=directory;
+  config.spa=$("spa").checked;
+  return config;
+}
+function requestURL(action,domain) {
+  const url=new URL("/sites/"+encodeURIComponent(domain)+(action==="post"?"/payments":""),SETTINGS.apiOrigin);
+  return url.toString();
+}
+// Quote form data as literal shell strings, even if it contains shell syntax.
+function shellQuote(value) {
+  return "'" + String(value).replace(/'/g, "'\"'\"'") + "'";
+}
+function terminalCommand(plan,headers) {
+  const lines=["curl -X "+plan.method+" "+shellQuote(plan.url)];
+  for(const [key,value] of Object.entries(headers)) lines.push("  -H "+shellQuote(key+": "+value));
+  if(plan.body!==null) lines.push("  --data-binary "+shellQuote(plan.body));
+  return lines.join(" "+String.fromCharCode(92)+"\n");
+}
+function dnsText() {
+  return hostname()+". IN A "+SETTINGS.ingressIPv4+"\n_hosting."+hostname()+". IN TXT \""+(state.pubkey || "<64-character hex public key>")+"\"";
+}
+function render() {
+  const a=state.action, cfg=a==="put", pay=a==="put"||a==="post";
+  $("source-fieldset").hidden=!cfg; $("source-fieldset").disabled=!cfg;
+  $("build-fields").hidden=!$("build-enabled").checked;
+  $("payment-fieldset").hidden=!pay; $("payment-fieldset").disabled=!pay;
+  $("status-fieldset").hidden=a!=="get"; $("status-fieldset").disabled=a!=="get";
+  $("delete-fieldset").hidden=a!=="delete"; $("delete-fieldset").disabled=a!=="delete";
+  $("attach-payment-row").hidden=a!=="put";
+  $("cashu-field").hidden=!hasPayment();
+  $("signer-step").textContent=cfg?"04":"03";
+  $("example").hidden=!cfg;
+  $("action-title").textContent=actions[a].title; $("action-description").textContent=actions[a].desc;
+  $("submit").textContent=(SETTINGS.enableRequests?actions[a].submit:actions[a].preview)+" →";
+  $("submit").classList.toggle("danger",a==="delete");
+  for(const tab of document.querySelectorAll(".tab")) tab.setAttribute("aria-pressed",String(tab.dataset.action===a));
+  $("preview-method").textContent=actions[a].method;
+  $("preview-method").className="method "+(a==="delete"?"delete":a==="get"?"get":"");
+  $("preview-url").textContent=requestURL(a,hostname());
+  renderCommand();
+  $("dns-preview").textContent=dnsText();
+}
+async function sha256(s) {
+  if(!globalThis.crypto?.subtle) throw new Error("Request signing requires a secure browser context.");
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,"0")).join("");
+}
+function signedEventBase64(event) {
+  return btoa(Array.from(new TextEncoder().encode(JSON.stringify(event)),n=>String.fromCharCode(n)).join(""));
+}
+function previewPlan() {
+  const a=state.action;
+  const body=a==="put"?configuration():a==="post"?{}:null;
+  return {method:actions[a].method,url:requestURL(a,hostname()),body:body===null?null:JSON.stringify(body,null,2),token:hasPayment()?val("cashu"):""};
+}
+function planKey(plan) { return JSON.stringify([plan.method,plan.url,plan.body,plan.token]); }
+function renderCommand() {
+  const plan=previewPlan(), headers={};
+  if(state.authorization && (state.authorization.key!==planKey(plan) || Date.now()>=state.authorization.expires)) state.authorization=null;
+  if(state.authorization) headers.Authorization=state.authorization.value;
+  if(plan.token) headers["X-Cashu"]=plan.token;
+  if(plan.body!==null) headers["Content-Type"]="application/json";
+  state.command=terminalCommand(plan,headers);
+  $("preview-command").textContent=state.command;
+  $("copy-command").disabled=state.pending;
+  $("sign-preview").hidden=!state.signer || !!state.authorization;
+}
+async function connect() {
+  let signer;
+  const bunker=val("bunker");
+  if(bunker) {
+    // Serve a bundled, audited nostr-tools module from the same origin.
+    const {BunkerSigner,parseBunkerInput,generateSecretKey}=await import("./nostr-signer.js");
+    const pointer=await parseBunkerInput(bunker);
+    if(!pointer) throw new Error("Invalid remote signer connection string.");
+    signer=BunkerSigner.fromBunker(generateSecretKey(),pointer);
+    await signer.connect();
+  } else {
+    signer=window.nostr;
+    if(!signer?.getPublicKey || !signer?.signEvent) throw new Error("Connect a browser signer or enter a bunker:// connection string.");
+  }
+  const pubkey=await signer.getPublicKey();
+  if(!/^[a-f0-9]{64}$/i.test(pubkey)) throw new Error("The signer did not return a valid Nostr public key.");
+  if(state.signer!==signer && state.signer?.close) await state.signer.close();
+  state.signer=signer; state.authorization=null; state.pubkey=pubkey.toLowerCase();
+  $("bunker").value="";
+  $("signer-label").textContent="Signer connected"; $("signer-key").textContent=state.pubkey; $("connect").textContent="Reconnect"; render();
+  return state.pubkey;
+}
+async function signPreview() {
+  const plan=previewPlan();
+  hostname(true);
+  if(state.action==="put") configuration(true);
+  const headers=await signRequest(plan);
+  if(planKey(plan)!==planKey(previewPlan())) return;
+  const signed=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(headers.Authorization.slice(6)),c=>c.charCodeAt(0))));
+  state.authorization={key:planKey(plan),value:headers.Authorization,expires:(signed.created_at+55)*1000};
+  clearTimeout(state.signatureTimer);
+  state.signatureTimer=setTimeout(renderCommand,Math.max(0,state.authorization.expires-Date.now()));
+  renderCommand();
+}
+async function planRequest(pretty=false) {
+  const a=state.action,domain=hostname(true),method=actions[a].method,url=requestURL(a,domain);
+  const config=a==="put"?configuration(true):null;
+  if(a==="delete" && !$("confirm-delete").checked) throw new Error("Confirm that you want to stop hosting this site.");
+  const token=hasPayment()?val("cashu"):"";
+  if(token && !/^cashu[AB][A-Za-z0-9_\-+=/]+$/.test(token)) throw new Error("Enter a serialized Cashu token beginning with cashuA or cashuB, without whitespace.");
+  if(hasPayment() && !token) throw new Error("Enter a Cashu token for this payment.");
+  const body=config || (a==="post"?{}:null);
+  return {method,url,body:body===null?null:JSON.stringify(body,null,pretty?2:0),token};
+}
+async function signRequest(plan) {
+  const pubkey=state.signer?state.pubkey:await connect();
+  const tags=[["u",plan.url],["method",plan.method]];
+  if(plan.body!==null)tags.push(["payload",await sha256(plan.body)]);
+  const event={kind:27235,created_at:Math.floor(Date.now()/1000),tags,content:""};
+  const signed=await state.signer.signEvent(event);
+  if(!signed || signed.pubkey?.toLowerCase()!==pubkey || signed.kind!==event.kind || signed.created_at!==event.created_at || signed.content!==event.content || JSON.stringify(signed.tags)!==JSON.stringify(tags) || !/^[a-f0-9]{64}$/i.test(signed.id||"") || !/^[a-f0-9]{128}$/i.test(signed.sig||"")) throw new Error("The signer returned unexpected request data.");
+  const headers={Authorization:"Nostr "+signedEventBase64(signed),Accept:"application/json"};
+  if(plan.body!==null) headers["Content-Type"]="application/json";
+  if(plan.token) headers["X-Cashu"]=plan.token;
+  return headers;
+}
+async function send(plan) {
+  if(!SETTINGS.enableRequests) throw new Error("API requests are disabled in this build.");
+  if(location.protocol!=="https:" || !isSecureContext || new URL(plan.url).protocol!=="https:") throw new Error("Live requests require an HTTPS page and API.");
+  if(new URL(plan.url).origin!==new URL(SETTINGS.apiOrigin).origin) throw new Error("Refusing to send credentials outside the configured Jimmy API.");
+  const headers=await signRequest(plan);
+  setResponse("Sending signed request…","neutral","Pending");
+  let res;
+  try {
+    res=await fetch(plan.url,{method:plan.method,headers,body:plan.body===null?undefined:plan.body,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(45000)});
+  } catch(e){
+    if(plan.token) throw new Error("The payment outcome is unknown. Check site status before retrying or sending another token.");
+    throw new Error("Could not reach the API. Check the HTTPS endpoint, CORS and local service configuration.");
+  }
+  // The API should never echo secrets. Redact the submitted token and signed event defensively.
+  let responseText="";
+  try {responseText=await res.text();}catch(e){responseText="Response body could not be read."}
+  if(plan.token) responseText=responseText.split(plan.token).join("<payment token omitted>");
+  responseText=responseText.split(headers.Authorization).join("<authorization omitted>");
+  try{responseText=JSON.stringify(JSON.parse(responseText),null,2);}catch{}
+  responseText=responseText.slice(0,16000);
+  if(res.status===402){
+    const request=res.headers.get("X-Cashu");
+    setResponse("HTTP 402 · Payment required"+(request?"\nPayment request: "+request:"")+(responseText?"\n"+responseText:"")+(plan.token?"\nCheck site status before reusing a submitted token.":""),"error","Payment required");
+    return;
+  }
+  if(!res.ok){
+    setResponse("HTTP "+res.status+(responseText?"\n"+responseText:"")+(plan.token?"\nCheck site status before resubmitting a payment.":""),"error","HTTP "+res.status);
+    return;
+  }
+  if(plan.token) { $("cashu").value=""; if(state.action==="put") $("attach-payment").checked=false; }
+  setResponse("HTTP "+res.status+(responseText?"\n"+responseText:"")+"\nConsult the returned status; request acceptance is not confirmation of a successful build or payment.","success","HTTP "+res.status);
+  render();
+}
+$("connect").addEventListener("click",async()=>{try{await connect();await signPreview();setResponse("Signer connected. No API request has been sent.","neutral","Signer ready");}catch(e){setResponse(e.message,"error","Signer error");}});
+$("sign-preview").addEventListener("click",async()=>{try{await signPreview();setResponse("Request signed. No API request sent.","neutral","Signed");}catch(e){setResponse(e.message,"error","Signing failed");}});
+for(const tab of document.querySelectorAll(".tab"))tab.addEventListener("click",()=>{
+  if(state.pending)return;
+  state.action=tab.dataset.action;$("confirm-delete").checked=false;
+  render();setResponse("Ready to preview "+actions[state.action].method+" request.","neutral","Not sent");
+});
+$("site-form").addEventListener("input",render);
+$("example").addEventListener("click",()=>{
+  const isBuild=$("build-enabled").checked;
+  $("repository").value=isBuild?"nostr://example.com/website":"nostr://example.com/web";
+  $("directory").value=isBuild?".":"dist";$("build-enabled").checked=!isBuild;$("spa").checked=!isBuild;
+  $("example").textContent=isBuild?"Load build example":"Load static example";render();
+});
+async function copy(text,label){
+  try{if(!navigator.clipboard?.writeText)throw new Error();await navigator.clipboard.writeText(text);setResponse(label+" copied. No API request was sent.","neutral","Copied");}
+  catch{setResponse("Clipboard unavailable. Select and copy the displayed text manually.","error","Copy unavailable");}
+}
+$("copy-command").addEventListener("click",async()=>{
+  if(state.pending)return;
+  await copy(state.command,"Terminal command");
+});
+$("copy-dns").addEventListener("click",()=>copy(dnsText(),"DNS records"));
+$("site-form").addEventListener("submit",async e=>{
+  e.preventDefault();if(state.pending)return;
+  state.pending=true;
+  const controls=Array.from(document.querySelectorAll("#site-form input, #site-form textarea, #site-form button, .tab"));
+  const previouslyDisabled=controls.map(x=>x.disabled);
+  for(const control of controls)control.disabled=true;
+  try{
+    const plan=await planRequest();
+    if(!SETTINGS.enableRequests){
+      setResponse("Request validated.\n"+plan.method+" "+plan.url+"\n"+"Preview only — no signature requested, no network call made and no payment transferred. Connect a signer to authorize the terminal command.","neutral","Preview ready");
+    }else{await send(plan);}
+  }catch(e){setResponse(e?.message || "Could not prepare request.","error","Request not completed");}
+  finally{state.pending=false;controls.forEach((control,i)=>control.disabled=previouslyDisabled[i]);render();}
+});
+if(SETTINGS.enableRequests){
+  $("mode-badge").textContent="● API requests enabled";
+  $("preview-warning").textContent="Requests are sent to the configured HTTPS API after approval in your Nostr signer. Only use test funds until settlement is qualified.";
+}
+render();
+</script>
+</body>
+</html>
